@@ -5,23 +5,16 @@ from django.middleware.csrf import _get_new_csrf_string, _mask_cipher_secret
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Class, Grade, Student, Teacher
+from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
 
 
 class GreenwoodAdminAPITests(TestCase):
     def setUp(self):
         self.grade = Grade.objects.create(name="Grade 1", max_capacity=2)
-        self.teacher = Teacher.objects.create(
-            first_name="Ada",
-            last_name="Lovelace",
-            email="ada@example.com",
-            phone="555-0101",
-        )
         self.school_class = Class.objects.create(
             name="Room 1A",
             room="101",
             grade=self.grade,
-            teacher=self.teacher,
         )
 
     def post_json(self, path, data):
@@ -176,12 +169,12 @@ class GreenwoodAdminAPITests(TestCase):
                 "name": "Room 2B",
                 "room": "202",
                 "grade_id": grade_id,
-                "teacher_id": self.teacher.pk,
             },
         )
         self.assertEqual(class_response.status_code, 201)
         class_id = class_response.json()["class"]["id"]
-        self.assertEqual(class_response.json()["class"]["teacher_id"], self.teacher.pk)
+        self.assertNotIn("teacher_id", class_response.json()["class"])
+        self.assertNotIn("teacher_name", class_response.json()["class"])
 
         classes = self.client.get("/api/classes/")
         self.assertEqual(classes.status_code, 200)
@@ -193,11 +186,10 @@ class GreenwoodAdminAPITests(TestCase):
                 "name": "Room 2B Advanced",
                 "room": "203",
                 "grade_id": grade_id,
-                "teacher_id": None,
             },
         )
         self.assertEqual(updated.status_code, 200)
-        self.assertIsNone(updated.json()["class"]["teacher_id"])
+        self.assertEqual(updated.json()["class"]["name"], "Room 2B Advanced")
 
         self.assertEqual(
             self.client.delete(f"/api/classes/{class_id}/").status_code, 200
@@ -223,3 +215,195 @@ class GreenwoodAdminAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 201)
+
+
+class YearPlansAPITests(TestCase):
+    def setUp(self):
+        self.grade = Grade.objects.create(name="Grade 4", max_capacity=30)
+        self.other_grade = Grade.objects.create(name="Grade 5", max_capacity=28)
+        self.teacher = Teacher.objects.create(
+            first_name="Katherine",
+            last_name="Johnson",
+            email="katherine@example.com",
+            phone="555-0120",
+        )
+        self.other_teacher = Teacher.objects.create(
+            first_name="Dorothy",
+            last_name="Vaughan",
+            email="dorothy@example.com",
+            phone="555-0121",
+        )
+        self.school_class = Class.objects.create(
+            name="Room 4A",
+            room="401",
+            grade=self.grade,
+        )
+        self.other_class = Class.objects.create(
+            name="Room 5B",
+            room="502",
+            grade=self.other_grade,
+        )
+
+    def post_json(self, path, data):
+        return self.client.post(
+            path,
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+    def put_json(self, path, data):
+        return self.client.put(
+            path,
+            data=json.dumps(data),
+            content_type="application/json",
+        )
+
+    def test_manage_year_plans_crud(self):
+        created = self.post_json("/api/year-plans/", {"name": "2026-2027"})
+        self.assertEqual(created.status_code, 201)
+        plan_id = created.json()["year_plan"]["id"]
+
+        listing = self.client.get("/api/year-plans/")
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(len(listing.json()["year_plans"]), 1)
+
+        updated = self.put_json(
+            f"/api/year-plans/{plan_id}/", {"name": "2026-2027 School Year"}
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(
+            updated.json()["year_plan"]["name"], "2026-2027 School Year"
+        )
+
+        duplicate = self.post_json("/api/year-plans/", {"name": "2026-2027"})
+        self.assertEqual(duplicate.status_code, 201)
+        conflict = self.put_json(
+            f"/api/year-plans/{duplicate.json()['year_plan']['id']}/",
+            {"name": "2026-2027 School Year"},
+        )
+        self.assertEqual(conflict.status_code, 400)
+
+        deleted = self.client.delete(f"/api/year-plans/{plan_id}/")
+        self.assertEqual(deleted.status_code, 200)
+        self.assertEqual(YearPlan.objects.count(), 1)
+
+    def test_year_plan_aggregates_teacher_classes_and_grade_capacities(self):
+        plan = self.post_json("/api/year-plans/", {"name": "2027-2028"}).json()[
+            "year_plan"
+        ]
+
+        teacher_class = self.post_json(
+            f"/api/year-plans/{plan['id']}/teacher-classes/",
+            {"class_id": self.school_class.pk, "teacher_id": self.teacher.pk},
+        )
+        self.assertEqual(teacher_class.status_code, 201)
+        body = teacher_class.json()["teacher_class"]
+        self.assertEqual(body["year_plan_id"], plan["id"])
+        self.assertEqual(body["class_id"], self.school_class.pk)
+        self.assertEqual(body["class_name"], "Room 4A")
+        self.assertEqual(body["grade_name"], "Grade 4")
+        self.assertEqual(body["teacher_id"], self.teacher.pk)
+        self.assertEqual(body["teacher_name"], "Katherine Johnson")
+
+        capacity = self.post_json(
+            f"/api/year-plans/{plan['id']}/grade-capacities/",
+            {"grade_id": self.grade.pk, "capacity": 32},
+        )
+        self.assertEqual(capacity.status_code, 201)
+        capacity_body = capacity.json()["grade_capacity"]
+        self.assertEqual(capacity_body["year_plan_id"], plan["id"])
+        self.assertEqual(capacity_body["grade_id"], self.grade.pk)
+        self.assertEqual(capacity_body["grade_name"], "Grade 4")
+        self.assertEqual(capacity_body["capacity"], 32)
+
+        detail = self.client.get(f"/api/year-plans/{plan['id']}/").json()["year_plan"]
+        self.assertEqual(detail["teacher_class_count"], 1)
+        self.assertEqual(detail["grade_capacity_count"], 1)
+        self.assertEqual(len(detail["teacher_classes"]), 1)
+        self.assertEqual(len(detail["grade_capacities"]), 1)
+
+        self.assertEqual(TeacherClass.objects.count(), 1)
+        self.assertEqual(GradeCapacity.objects.count(), 1)
+        self.assertEqual(YearPlan.objects.get(pk=plan["id"]).name, "2027-2028")
+
+    def test_teacher_class_and_grade_capacity_validation_and_updates(self):
+        plan = self.post_json("/api/year-plans/", {"name": "2028-2029"}).json()[
+            "year_plan"
+        ]
+        payload = {"class_id": self.school_class.pk, "teacher_id": self.teacher.pk}
+        created = self.post_json(
+            f"/api/year-plans/{plan['id']}/teacher-classes/", payload
+        )
+        self.assertEqual(created.status_code, 201)
+        item_id = created.json()["teacher_class"]["id"]
+
+        duplicate = self.post_json(
+            f"/api/year-plans/{plan['id']}/teacher-classes/", payload
+        )
+        self.assertEqual(duplicate.status_code, 400)
+
+        updated = self.put_json(
+            f"/api/teacher-classes/{item_id}/",
+            {"class_id": self.other_class.pk, "teacher_id": self.other_teacher.pk},
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(
+            updated.json()["teacher_class"]["class_name"], "Room 5B"
+        )
+        self.assertEqual(
+            updated.json()["teacher_class"]["teacher_name"], "Dorothy Vaughan"
+        )
+
+        grade_capacity = self.post_json(
+            f"/api/year-plans/{plan['id']}/grade-capacities/",
+            {"grade_id": self.grade.pk, "capacity": 25},
+        )
+        self.assertEqual(grade_capacity.status_code, 201)
+        capacity_id = grade_capacity.json()["grade_capacity"]["id"]
+
+        duplicate_capacity = self.post_json(
+            f"/api/year-plans/{plan['id']}/grade-capacities/",
+            {"grade_id": self.grade.pk, "capacity": 22},
+        )
+        self.assertEqual(duplicate_capacity.status_code, 400)
+
+        invalid_capacity = self.put_json(
+            f"/api/grade-capacities/{capacity_id}/",
+            {"grade_id": self.grade.pk, "capacity": 0},
+        )
+        self.assertEqual(invalid_capacity.status_code, 400)
+
+        updated_capacity = self.put_json(
+            f"/api/grade-capacities/{capacity_id}/",
+            {"grade_id": self.grade.pk, "capacity": 27},
+        )
+        self.assertEqual(updated_capacity.status_code, 200)
+        self.assertEqual(updated_capacity.json()["grade_capacity"]["capacity"], 27)
+
+        self.assertEqual(
+            self.client.delete(f"/api/teacher-classes/{item_id}/").status_code, 200
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/grade-capacities/{capacity_id}/").status_code,
+            200,
+        )
+        self.assertEqual(TeacherClass.objects.count(), 0)
+        self.assertEqual(GradeCapacity.objects.count(), 0)
+
+    def test_deleting_year_plan_cascades_to_aggregated_parts(self):
+        plan = self.post_json("/api/year-plans/", {"name": "2029-2030"}).json()[
+            "year_plan"
+        ]
+        self.post_json(
+            f"/api/year-plans/{plan['id']}/teacher-classes/",
+            {"class_id": self.school_class.pk, "teacher_id": self.teacher.pk},
+        )
+        self.post_json(
+            f"/api/year-plans/{plan['id']}/grade-capacities/",
+            {"grade_id": self.grade.pk},
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/year-plans/{plan['id']}/").status_code, 200
+        )
+        self.assertEqual(TeacherClass.objects.count(), 0)
+        self.assertEqual(GradeCapacity.objects.count(), 0)

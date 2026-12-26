@@ -29,8 +29,6 @@ export interface SchoolClass {
   room: string;
   grade_id: number;
   grade_name: string;
-  teacher_id: number | null;
-  teacher_name: string | null;
   student_count: number;
 }
 
@@ -40,6 +38,34 @@ export interface Grade {
   max_capacity: number;
   class_count: number;
   student_count: number;
+}
+
+export interface TeacherClass {
+  id: number;
+  year_plan_id: number;
+  class_id: number;
+  class_name: string;
+  grade_id: number;
+  grade_name: string;
+  teacher_id: number;
+  teacher_name: string;
+}
+
+export interface GradeCapacity {
+  id: number;
+  year_plan_id: number;
+  grade_id: number;
+  grade_name: string;
+  capacity: number;
+}
+
+export interface YearPlan {
+  id: number;
+  name: string;
+  teacher_classes: TeacherClass[];
+  grade_capacities: GradeCapacity[];
+  teacher_class_count: number;
+  grade_capacity_count: number;
 }
 
 export class ApiError extends Error {

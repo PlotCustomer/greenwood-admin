@@ -9,7 +9,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from . import administration, registration
-from .models import Class, Grade, Student, Teacher
+from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
 from .registration import RegistrationError
 
 
@@ -238,3 +238,195 @@ def class_detail_view(request, pk):
         return _error_response(exc)
     class_obj = administration.list_classes().get(pk=class_obj.pk)
     return JsonResponse({"class": administration.serialize_class(class_obj)})
+
+
+@require_http_methods(["GET", "POST"])
+def year_plans_view(request):
+    if request.method == "GET":
+        return JsonResponse(
+            {
+                "year_plans": [
+                    administration.serialize_year_plan(plan)
+                    for plan in administration.list_year_plans()
+                ]
+            }
+        )
+    try:
+        plan = administration.create_year_plan(_json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    plan = administration.list_year_plans().get(pk=plan.pk)
+    return JsonResponse(
+        {"year_plan": administration.serialize_year_plan(plan)}, status=201
+    )
+
+
+@require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
+def year_plan_detail_view(request, pk):
+    try:
+        plan = administration.list_year_plans().get(pk=pk)
+    except YearPlan.DoesNotExist:
+        return _not_found("Year plan")
+    if request.method == "GET":
+        return JsonResponse({"year_plan": administration.serialize_year_plan(plan)})
+    if request.method == "DELETE":
+        plan.delete()
+        return JsonResponse({"message": "Year plan removed."})
+    try:
+        plan = administration.update_year_plan(plan, _json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    plan = administration.list_year_plans().get(pk=plan.pk)
+    return JsonResponse({"year_plan": administration.serialize_year_plan(plan)})
+
+
+@require_http_methods(["GET", "POST"])
+def year_plan_teacher_classes_view(request, pk):
+    try:
+        plan = YearPlan.objects.get(pk=pk)
+    except YearPlan.DoesNotExist:
+        return _not_found("Year plan")
+    if request.method == "GET":
+        return JsonResponse(
+            {
+                "teacher_classes": [
+                    administration.serialize_teacher_class(item)
+                    for item in administration.list_teacher_classes(plan)
+                ]
+            }
+        )
+    try:
+        item = administration.create_teacher_class(_json_body(request), plan)
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_teacher_classes().get(pk=item.pk)
+    return JsonResponse(
+        {"teacher_class": administration.serialize_teacher_class(item)}, status=201
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def teacher_classes_view(request):
+    if request.method == "GET":
+        plan_id = request.GET.get("year_plan_id")
+        plan = None
+        if plan_id not in (None, ""):
+            try:
+                plan = YearPlan.objects.get(pk=int(plan_id))
+            except (YearPlan.DoesNotExist, TypeError, ValueError):
+                return _not_found("Year plan")
+        return JsonResponse(
+            {
+                "teacher_classes": [
+                    administration.serialize_teacher_class(item)
+                    for item in administration.list_teacher_classes(plan)
+                ]
+            }
+        )
+    try:
+        item = administration.create_teacher_class(_json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_teacher_classes().get(pk=item.pk)
+    return JsonResponse(
+        {"teacher_class": administration.serialize_teacher_class(item)}, status=201
+    )
+
+
+@require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
+def teacher_class_detail_view(request, pk):
+    try:
+        item = administration.list_teacher_classes().get(pk=pk)
+    except TeacherClass.DoesNotExist:
+        return _not_found("Teacher class")
+    if request.method == "GET":
+        return JsonResponse(
+            {"teacher_class": administration.serialize_teacher_class(item)}
+        )
+    if request.method == "DELETE":
+        item.delete()
+        return JsonResponse({"message": "Teacher class assignment removed."})
+    try:
+        item = administration.update_teacher_class(item, _json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_teacher_classes().get(pk=item.pk)
+    return JsonResponse(
+        {"teacher_class": administration.serialize_teacher_class(item)}
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def year_plan_grade_capacities_view(request, pk):
+    try:
+        plan = YearPlan.objects.get(pk=pk)
+    except YearPlan.DoesNotExist:
+        return _not_found("Year plan")
+    if request.method == "GET":
+        return JsonResponse(
+            {
+                "grade_capacities": [
+                    administration.serialize_grade_capacity(item)
+                    for item in administration.list_grade_capacities(plan)
+                ]
+            }
+        )
+    try:
+        item = administration.create_grade_capacity(_json_body(request), plan)
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_grade_capacities().get(pk=item.pk)
+    return JsonResponse(
+        {"grade_capacity": administration.serialize_grade_capacity(item)}, status=201
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def grade_capacities_view(request):
+    if request.method == "GET":
+        plan_id = request.GET.get("year_plan_id")
+        plan = None
+        if plan_id not in (None, ""):
+            try:
+                plan = YearPlan.objects.get(pk=int(plan_id))
+            except (YearPlan.DoesNotExist, TypeError, ValueError):
+                return _not_found("Year plan")
+        return JsonResponse(
+            {
+                "grade_capacities": [
+                    administration.serialize_grade_capacity(item)
+                    for item in administration.list_grade_capacities(plan)
+                ]
+            }
+        )
+    try:
+        item = administration.create_grade_capacity(_json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_grade_capacities().get(pk=item.pk)
+    return JsonResponse(
+        {"grade_capacity": administration.serialize_grade_capacity(item)}, status=201
+    )
+
+
+@require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
+def grade_capacity_detail_view(request, pk):
+    try:
+        item = administration.list_grade_capacities().get(pk=pk)
+    except GradeCapacity.DoesNotExist:
+        return _not_found("Grade capacity")
+    if request.method == "GET":
+        return JsonResponse(
+            {"grade_capacity": administration.serialize_grade_capacity(item)}
+        )
+    if request.method == "DELETE":
+        item.delete()
+        return JsonResponse({"message": "Grade capacity removed."})
+    try:
+        item = administration.update_grade_capacity(item, _json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    item = administration.list_grade_capacities().get(pk=item.pk)
+    return JsonResponse(
+        {"grade_capacity": administration.serialize_grade_capacity(item)}
+    )

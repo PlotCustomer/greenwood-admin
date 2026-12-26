@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Class, Grade, Student, Teacher
+from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
 
 
 @admin.register(Grade)
@@ -15,7 +15,7 @@ class TeacherAdmin(admin.ModelAdmin):
 
 @admin.register(Class)
 class ClassAdmin(admin.ModelAdmin):
-    list_display = ("name", "grade", "teacher", "room")
+    list_display = ("name", "grade", "room")
 
 
 @admin.register(Student)
@@ -27,3 +27,18 @@ class StudentAdmin(admin.ModelAdmin):
         "guardian_name",
         "guardian_email",
     )
+
+
+@admin.register(YearPlan)
+class YearPlanAdmin(admin.ModelAdmin):
+    list_display = ("name",)
+
+
+@admin.register(TeacherClass)
+class TeacherClassAdmin(admin.ModelAdmin):
+    list_display = ("year_plan", "class_assigned", "teacher")
+
+
+@admin.register(GradeCapacity)
+class GradeCapacityAdmin(admin.ModelAdmin):
+    list_display = ("year_plan", "grade", "capacity")

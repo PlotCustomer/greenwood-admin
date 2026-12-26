@@ -11,34 +11,38 @@ import {
   Tabs,
 } from "@radix-ui/themes";
 import { ExclamationTriangleIcon, UpdateIcon } from "@radix-ui/react-icons";
-import { api, errorMessage, Grade, SchoolClass, Student, Teacher } from "./api";
+import { api, errorMessage, Grade, SchoolClass, Student, Teacher, YearPlan } from "./api";
 import { RegistrationForm } from "./components/RegistrationForm";
 import { ManageStudents } from "./components/ManageStudents";
 import { ManageClasses } from "./components/ManageClasses";
 import { ManageTeachers } from "./components/ManageTeachers";
 import { ManageGrades } from "./components/ManageGrades";
+import { ManageYearPlans } from "./components/ManageYearPlans";
 
 export default function App() {
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
+  const [yearPlans, setYearPlans] = useState<YearPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
     setError("");
     try {
-      const [studentData, classData, teacherData, gradeData] = await Promise.all([
+      const [studentData, classData, teacherData, gradeData, yearPlanData] = await Promise.all([
         api<{ students: Student[] }>("/api/students/"),
         api<{ classes: SchoolClass[] }>("/api/classes/"),
         api<{ teachers: Teacher[] }>("/api/teachers/"),
         api<{ grades: Grade[] }>("/api/grades/"),
+        api<{ year_plans: YearPlan[] }>("/api/year-plans/"),
       ]);
       setStudents(studentData.students);
       setClasses(classData.classes);
       setTeachers(teacherData.teachers);
       setGrades(gradeData.grades);
+      setYearPlans(yearPlanData.year_plans);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -55,6 +59,7 @@ export default function App() {
     { label: "Classes", value: classes.length },
     { label: "Teachers", value: teachers.length },
     { label: "Grades", value: grades.length },
+    { label: "Year plans", value: yearPlans.length },
   ];
 
   return (
@@ -73,7 +78,7 @@ export default function App() {
                 Mobile web app
               </Badge>
             </Flex>
-            <Grid columns={{ initial: "2", sm: "4" }} gap="2" mt="2">
+            <Grid columns={{ initial: "2", sm: "5" }} gap="2" mt="2">
               {stats.map((stat) => (
                 <Box
                   key={stat.label}
@@ -108,6 +113,7 @@ export default function App() {
                   <Tabs.Trigger value="classes">Manage classes</Tabs.Trigger>
                   <Tabs.Trigger value="teachers">Manage teachers</Tabs.Trigger>
                   <Tabs.Trigger value="grades">Manage grades</Tabs.Trigger>
+                  <Tabs.Trigger value="year-plans">Manage year plans</Tabs.Trigger>
                 </Tabs.List>
               </div>
 
@@ -137,7 +143,6 @@ export default function App() {
                 <ManageClasses
                   classes={classes}
                   grades={grades}
-                  teachers={teachers}
                   onChanged={refresh}
                 />
               </Tabs.Content>
@@ -146,6 +151,15 @@ export default function App() {
               </Tabs.Content>
               <Tabs.Content value="grades">
                 <ManageGrades grades={grades} onChanged={refresh} />
+              </Tabs.Content>
+              <Tabs.Content value="year-plans">
+                <ManageYearPlans
+                  yearPlans={yearPlans}
+                  classes={classes}
+                  grades={grades}
+                  teachers={teachers}
+                  onChanged={refresh}
+                />
               </Tabs.Content>
             </Flex>
           </Tabs.Root>
