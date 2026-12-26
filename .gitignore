@@ -1,1 +1,17 @@
+.venv/
+node_modules/
+frontend/node_modules/
+backend/staticfiles/
+__pycache__/
+*.pyc
+*.pyo
+*.sqlite3
+.env
+.plot/pgdata/
 .plot/env
+.pytest_cache/
+.DS_Store
+.plot/*.log
+.plot/*.pid
+.plot/agent-prompt.txt
+*.tsbuildinfo
