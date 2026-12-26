@@ -33,6 +33,27 @@ urlpatterns = [
         name="teacher-class-detail",
     ),
     path("api/grade-capacities/", views.grade_capacities_view, name="grade-capacities"),
+    path("api/transfer/", views.transfer_overview_view, name="transfer-overview"),
+    path(
+        "api/transfer/promoted/",
+        views.transfer_promoted_view,
+        name="transfer-promoted",
+    ),
+    path(
+        "api/transfer/promote/",
+        views.transfer_promoted_view,
+        name="transfer-promote",
+    ),
+    path(
+        "api/transfer/leaving/",
+        views.transfer_leaving_view,
+        name="transfer-leaving",
+    ),
+    path(
+        "api/transfer/leave/",
+        views.transfer_leaving_view,
+        name="transfer-leave",
+    ),
     path(
         "api/grade-capacities/<int:pk>/",
         views.grade_capacity_detail_view,

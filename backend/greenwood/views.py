@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from . import administration, registration
+from . import administration, registration, transfer
 from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
 from .registration import RegistrationError
 
@@ -429,4 +429,57 @@ def grade_capacity_detail_view(request, pk):
     item = administration.list_grade_capacities().get(pk=item.pk)
     return JsonResponse(
         {"grade_capacity": administration.serialize_grade_capacity(item)}
+    )
+
+
+# Transfer (Transfer promoted, Transfer leaving)
+
+def _serialize_students(students):
+    return [administration.serialize_student(student) for student in students]
+
+
+@require_http_methods(["GET"])
+def transfer_overview_view(request):
+    return JsonResponse({"grades": transfer.grade_progression()})
+
+
+@require_http_methods(["POST"])
+def transfer_promoted_view(request):
+    try:
+        result = transfer.transfer_promoted(_json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    promoted = result["promoted"]
+    graduated = result["graduated"]
+    parts = []
+    if promoted:
+        parts.append(f"{len(promoted)} promoted to next grade")
+    if graduated:
+        parts.append(f"{len(graduated)} graduated (class assignment removed)")
+    message = ", ".join(parts).capitalize() + "." if parts else "No students transferred."
+    return JsonResponse(
+        {
+            "message": message,
+            "promoted": _serialize_students(promoted),
+            "graduated": _serialize_students(graduated),
+            "promoted_count": len(promoted),
+            "graduated_count": len(graduated),
+        }
+    )
+
+
+@require_http_methods(["POST"])
+def transfer_leaving_view(request):
+    try:
+        leaving = transfer.transfer_leaving(_json_body(request))
+    except RegistrationError as exc:
+        return _error_response(exc)
+    count = len(leaving)
+    return JsonResponse(
+        {
+            "message": f"{count} leaving student{'s' if count != 1 else ''} unassigned from class.",
+            "students": _serialize_students(leaving),
+            "leaving": _serialize_students(leaving),
+            "count": count,
+        }
     )
