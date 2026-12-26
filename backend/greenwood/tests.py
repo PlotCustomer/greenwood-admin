@@ -1,6 +1,7 @@
 import json
 from datetime import date
 
+from django.middleware.csrf import _get_new_csrf_string, _mask_cipher_secret
 from django.test import TestCase
 from django.urls import reverse
 
@@ -204,3 +205,21 @@ class GreenwoodAdminAPITests(TestCase):
         self.assertEqual(
             self.client.delete(f"/api/grades/{grade_id}/").status_code, 200
         )
+
+    def test_csrf_post_succeeds_behind_https_proxy(self):
+        client = self.client_class(enforce_csrf_checks=True)
+        token = _mask_cipher_secret(_get_new_csrf_string())
+        client.cookies["csrftoken"] = token
+
+        response = client.post(
+            "/api/grades/",
+            data=json.dumps({"name": "Grade 3", "max_capacity": 20}),
+            content_type="application/json",
+            HTTP_HOST="staging.example.test",
+            HTTP_ORIGIN="https://staging.example.test",
+            HTTP_REFERER="https://staging.example.test/",
+            HTTP_X_FORWARDED_PROTO="https",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+        self.assertEqual(response.status_code, 201)

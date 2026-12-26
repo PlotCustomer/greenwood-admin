@@ -15,6 +15,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 if os.environ.get("PLOT_PREVIEW_URL"):
     CSRF_TRUSTED_ORIGINS.append(os.environ["PLOT_PREVIEW_URL"].rstrip("/"))
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
