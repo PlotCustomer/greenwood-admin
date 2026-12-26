@@ -14,6 +14,7 @@ import {
 import { CheckCircledIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { api, errorMessage, fieldErrors, SchoolClass, Student } from "../api";
 import { Field } from "../Field";
+import { DatePicker } from "./DatePicker";
 
 interface RegistrationFormProps {
   classes: SchoolClass[];
@@ -135,12 +136,11 @@ export function RegistrationForm({ classes, onRegistered }: RegistrationFormProp
                 />
               </Field>
               <Field label="Date of birth" htmlFor="reg-dob" error={errors.date_of_birth}>
-                <TextField.Root
+                <DatePicker
                   id="reg-dob"
-                  type="date"
                   value={form.date_of_birth}
-                  onChange={(event) => update("date_of_birth", event.target.value)}
-                  required
+                  onChange={(value) => update("date_of_birth", value)}
+                  placeholder="Select date of birth"
                 />
               </Field>
               <Field label="Class" htmlFor="reg-class" error={errors.class_assigned_id}>

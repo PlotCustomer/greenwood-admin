@@ -18,6 +18,7 @@ import {
 import { Pencil2Icon, PlusIcon, TrashIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
 import { api, errorMessage, fieldErrors, SchoolClass, Student } from "../api";
 import { Field } from "../Field";
+import { DatePicker } from "./DatePicker";
 
 interface ManageStudentsProps {
   students: Student[];
@@ -249,12 +250,11 @@ export function ManageStudents({ students, classes, onChanged }: ManageStudentsP
                   />
                 </Field>
                 <Field label="Date of birth" htmlFor="student-dob" error={errors.date_of_birth}>
-                  <TextField.Root
+                  <DatePicker
                     id="student-dob"
-                    type="date"
                     value={form.date_of_birth}
-                    onChange={(event) => update("date_of_birth", event.target.value)}
-                    required
+                    onChange={(value) => update("date_of_birth", value)}
+                    placeholder="Select date of birth"
                   />
                 </Field>
                 <Field label="Class" htmlFor="student-class" error={errors.class_assigned_id}>
