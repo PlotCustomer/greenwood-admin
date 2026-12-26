@@ -14,4 +14,28 @@ urlpatterns = [
     path("api/grades/<int:pk>/", views.grade_detail_view, name="grade-detail"),
     path("api/classes/", views.classes_view, name="classes"),
     path("api/classes/<int:pk>/", views.class_detail_view, name="class-detail"),
+    path("api/year-plans/", views.year_plans_view, name="year-plans"),
+    path("api/year-plans/<int:pk>/", views.year_plan_detail_view, name="year-plan-detail"),
+    path(
+        "api/year-plans/<int:pk>/teacher-classes/",
+        views.year_plan_teacher_classes_view,
+        name="year-plan-teacher-classes",
+    ),
+    path(
+        "api/year-plans/<int:pk>/grade-capacities/",
+        views.year_plan_grade_capacities_view,
+        name="year-plan-grade-capacities",
+    ),
+    path("api/teacher-classes/", views.teacher_classes_view, name="teacher-classes"),
+    path(
+        "api/teacher-classes/<int:pk>/",
+        views.teacher_class_detail_view,
+        name="teacher-class-detail",
+    ),
+    path("api/grade-capacities/", views.grade_capacities_view, name="grade-capacities"),
+    path(
+        "api/grade-capacities/<int:pk>/",
+        views.grade_capacity_detail_view,
+        name="grade-capacity-detail",
+    ),
 ]
