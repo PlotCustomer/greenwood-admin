@@ -98,8 +98,6 @@ def serialize_class(class_obj):
         "room": class_obj.room,
         "grade_id": class_obj.grade_id,
         "grade_name": class_obj.grade.name,
-        "teacher_id": class_obj.teacher_id,
-        "teacher_name": class_obj.teacher.full_name if class_obj.teacher else None,
         "student_count": getattr(class_obj, "student_count", class_obj.students.count()),
     }
 
@@ -169,12 +167,10 @@ def update_grade(grade, data):
 
 def create_class(data):
     grade = _grade_from_data(data)
-    teacher = _teacher_from_data(data)
     return Class.objects.create(
         name=_text(data, "name", "Class name", required=True),
         room=_text(data, "room", "Room"),
         grade=grade,
-        teacher=teacher,
     )
 
 
@@ -182,7 +178,6 @@ def update_class(class_obj, data):
     class_obj.name = _text(data, "name", "Class name", required=True)
     class_obj.room = _text(data, "room", "Room")
     class_obj.grade = _grade_from_data(data)
-    class_obj.teacher = _teacher_from_data(data)
     class_obj.save()
     return class_obj
 
@@ -203,19 +198,6 @@ def _grade_from_data(data):
         ) from exc
 
 
-def _teacher_from_data(data):
-    teacher_id = data.get("teacher_id")
-    if teacher_id in (None, ""):
-        return None
-    try:
-        return Teacher.objects.get(pk=int(teacher_id))
-    except (Teacher.DoesNotExist, TypeError, ValueError) as exc:
-        raise RegistrationError(
-            "Please correct the highlighted fields.",
-            {"teacher_id": "Select a valid teacher."},
-        ) from exc
-
-
 def list_teachers():
     return Teacher.objects.all()
 
@@ -225,7 +207,7 @@ def list_grades():
 
 
 def list_classes():
-    return Class.objects.select_related("grade", "teacher").annotate(
+    return Class.objects.select_related("grade").annotate(
         student_count=Count("students", distinct=True)
     )
 

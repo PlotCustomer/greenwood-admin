@@ -29,8 +29,6 @@ export interface SchoolClass {
   room: string;
   grade_id: number;
   grade_name: string;
-  teacher_id: number | null;
-  teacher_name: string | null;
   student_count: number;
 }
 

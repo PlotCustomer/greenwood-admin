@@ -38,13 +38,6 @@ class Class(models.Model):
         on_delete=models.CASCADE,
         related_name="classes",
     )
-    teacher = models.ForeignKey(
-        Teacher,
-        on_delete=models.SET_NULL,
-        related_name="classes",
-        null=True,
-        blank=True,
-    )
 
     class Meta:
         ordering = ["grade__name", "name"]

@@ -16,13 +16,12 @@ import {
   TextField,
 } from "@radix-ui/themes";
 import { Pencil2Icon, PlusIcon, TrashIcon, ExclamationTriangleIcon } from "@radix-ui/react-icons";
-import { api, errorMessage, fieldErrors, Grade, SchoolClass, Teacher } from "../api";
+import { api, errorMessage, fieldErrors, Grade, SchoolClass } from "../api";
 import { Field } from "../Field";
 
 interface ManageClassesProps {
   classes: SchoolClass[];
   grades: Grade[];
-  teachers: Teacher[];
   onChanged: () => Promise<void> | void;
 }
 
@@ -30,12 +29,11 @@ interface ClassFormState {
   name: string;
   room: string;
   grade_id: string;
-  teacher_id: string;
 }
 
-const EMPTY: ClassFormState = { name: "", room: "", grade_id: "", teacher_id: "" };
+const EMPTY: ClassFormState = { name: "", room: "", grade_id: "" };
 
-export function ManageClasses({ classes, grades, teachers, onChanged }: ManageClassesProps) {
+export function ManageClasses({ classes, grades, onChanged }: ManageClassesProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<SchoolClass | null>(null);
   const [form, setForm] = useState<ClassFormState>(EMPTY);
@@ -59,7 +57,6 @@ export function ManageClasses({ classes, grades, teachers, onChanged }: ManageCl
       name: schoolClass.name,
       room: schoolClass.room || "",
       grade_id: String(schoolClass.grade_id),
-      teacher_id: schoolClass.teacher_id ? String(schoolClass.teacher_id) : "",
     });
     setErrors({});
     setGeneralError("");
@@ -113,7 +110,7 @@ export function ManageClasses({ classes, grades, teachers, onChanged }: ManageCl
       <Flex justify="between" align="center" gap="3" wrap="wrap">
         <Box>
           <Heading size="6">Manage classes</Heading>
-          <Text color="gray" size="2">Each class belongs to a grade and may have a teacher.</Text>
+          <Text color="gray" size="2">Each class belongs to a grade.</Text>
         </Box>
         <Button onClick={openCreate} disabled={grades.length === 0}>
           <PlusIcon /> Add class
@@ -144,7 +141,6 @@ export function ManageClasses({ classes, grades, teachers, onChanged }: ManageCl
                 <Table.Row>
                   <Table.ColumnHeaderCell>Class</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Grade</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>Teacher</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Room</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Students</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Actions</Table.ColumnHeaderCell>
@@ -155,9 +151,6 @@ export function ManageClasses({ classes, grades, teachers, onChanged }: ManageCl
                   <Table.Row key={schoolClass.id}>
                     <Table.RowHeaderCell>{schoolClass.name}</Table.RowHeaderCell>
                     <Table.Cell>{schoolClass.grade_name}</Table.Cell>
-                    <Table.Cell>
-                      {schoolClass.teacher_name || <Text color="gray">Unassigned</Text>}
-                    </Table.Cell>
                     <Table.Cell>{schoolClass.room || <Text color="gray">—</Text>}</Table.Cell>
                     <Table.Cell>{schoolClass.student_count}</Table.Cell>
                     <Table.Cell>
@@ -231,31 +224,8 @@ export function ManageClasses({ classes, grades, teachers, onChanged }: ManageCl
                     </Select.Content>
                   </Select.Root>
                 </Field>
-                <Field label="Teacher (optional)" htmlFor="class-teacher" error={errors.teacher_id}>
-                  <Select.Root
-                    value={form.teacher_id}
-                    onValueChange={(value) => update("teacher_id", value)}
-                  >
-                    <Select.Trigger id="class-teacher" placeholder="Select a teacher" />
-                    <Select.Content>
-                      {teachers.map((teacher) => (
-                        <Select.Item key={teacher.id} value={String(teacher.id)}>
-                          {teacher.full_name}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select.Root>
-                </Field>
               </Grid>
               <Flex justify="end" gap="2" mt="2">
-                <Button
-                  type="button"
-                  variant="soft"
-                  color="gray"
-                  onClick={() => update("teacher_id", "")}
-                >
-                  Clear teacher
-                </Button>
                 <Dialog.Close>
                   <Button type="button" variant="soft" color="gray">Cancel</Button>
                 </Dialog.Close>

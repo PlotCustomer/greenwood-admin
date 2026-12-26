@@ -143,7 +143,6 @@ export default function App() {
                 <ManageClasses
                   classes={classes}
                   grades={grades}
-                  teachers={teachers}
                   onChanged={refresh}
                 />
               </Tabs.Content>

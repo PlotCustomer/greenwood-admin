@@ -11,17 +11,10 @@ from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass,
 class GreenwoodAdminAPITests(TestCase):
     def setUp(self):
         self.grade = Grade.objects.create(name="Grade 1", max_capacity=2)
-        self.teacher = Teacher.objects.create(
-            first_name="Ada",
-            last_name="Lovelace",
-            email="ada@example.com",
-            phone="555-0101",
-        )
         self.school_class = Class.objects.create(
             name="Room 1A",
             room="101",
             grade=self.grade,
-            teacher=self.teacher,
         )
 
     def post_json(self, path, data):
@@ -176,12 +169,12 @@ class GreenwoodAdminAPITests(TestCase):
                 "name": "Room 2B",
                 "room": "202",
                 "grade_id": grade_id,
-                "teacher_id": self.teacher.pk,
             },
         )
         self.assertEqual(class_response.status_code, 201)
         class_id = class_response.json()["class"]["id"]
-        self.assertEqual(class_response.json()["class"]["teacher_id"], self.teacher.pk)
+        self.assertNotIn("teacher_id", class_response.json()["class"])
+        self.assertNotIn("teacher_name", class_response.json()["class"])
 
         classes = self.client.get("/api/classes/")
         self.assertEqual(classes.status_code, 200)
@@ -193,11 +186,10 @@ class GreenwoodAdminAPITests(TestCase):
                 "name": "Room 2B Advanced",
                 "room": "203",
                 "grade_id": grade_id,
-                "teacher_id": None,
             },
         )
         self.assertEqual(updated.status_code, 200)
-        self.assertIsNone(updated.json()["class"]["teacher_id"])
+        self.assertEqual(updated.json()["class"]["name"], "Room 2B Advanced")
 
         self.assertEqual(
             self.client.delete(f"/api/classes/{class_id}/").status_code, 200
@@ -245,13 +237,11 @@ class YearPlansAPITests(TestCase):
             name="Room 4A",
             room="401",
             grade=self.grade,
-            teacher=self.teacher,
         )
         self.other_class = Class.objects.create(
             name="Room 5B",
             room="502",
             grade=self.other_grade,
-            teacher=self.other_teacher,
         )
 
     def post_json(self, path, data):

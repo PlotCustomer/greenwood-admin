@@ -15,7 +15,7 @@ class TeacherAdmin(admin.ModelAdmin):
 
 @admin.register(Class)
 class ClassAdmin(admin.ModelAdmin):
-    list_display = ("name", "grade", "teacher", "room")
+    list_display = ("name", "grade", "room")
 
 
 @admin.register(Student)
