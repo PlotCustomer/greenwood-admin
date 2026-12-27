@@ -18,6 +18,7 @@ fi
 
 cd "$ROOT/backend"
 "$ROOT/.venv/bin/python" manage.py migrate --noinput
+"$ROOT/.venv/bin/python" manage.py ensure_roles
 if [ ! -f "$ROOT/backend/staticfiles/webui/.vite/manifest.json" ]; then
   "$ROOT/.venv/bin/python" manage.py collectstatic --noinput >/dev/null
 fi

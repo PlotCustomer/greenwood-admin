@@ -2,13 +2,14 @@ import json
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from . import administration, registration, transfer
+from . import administration, authentication, registration, transfer
 from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
 from .registration import RegistrationError
 
@@ -39,6 +40,24 @@ def _not_found(label="Record"):
     )
 
 
+def _principal_only_action(request):
+    """Block non-Principal users from School administration write actions."""
+    if authentication.is_principal(request.user):
+        return None
+    authentication.record_audit(
+        request,
+        authentication.AUDIT_ACCESS_DENIED,
+        success=False,
+        scope="administration",
+        detail=f"Denied {request.method} {request.path} (Principal role required).",
+    )
+    return JsonResponse(
+        {"error": "Only the Principal can make school administration changes.", "errors": {}},
+        status=403,
+    )
+
+
+@login_required(login_url="/accounts/login/")
 @ensure_csrf_cookie
 def index(request):
     manifest_paths = [
@@ -63,6 +82,7 @@ def health(request):
     return JsonResponse({"status": "ok", "application": "Greenwood Admin"})
 
 
+@authentication.require_authentication
 @require_http_methods(["POST"])
 def registration_view(request):
     try:
@@ -82,6 +102,7 @@ def registration_view(request):
     )
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "POST"])
 def students_view(request):
     if request.method == "GET":
@@ -97,8 +118,13 @@ def students_view(request):
     )
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def student_detail_view(request, pk):
+    if request.method not in ('GET',):
+        denied = _principal_only_action(request)
+        if denied is not None:
+            return denied
     try:
         student = administration.list_students().get(pk=pk)
     except Student.DoesNotExist:
@@ -117,6 +143,7 @@ def student_detail_view(request, pk):
     return JsonResponse({"student": administration.serialize_student(student)})
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def teachers_view(request):
     if request.method == "GET":
@@ -132,6 +159,7 @@ def teachers_view(request):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def teacher_detail_view(request, pk):
     try:
@@ -150,8 +178,13 @@ def teacher_detail_view(request, pk):
     return JsonResponse({"teacher": administration.serialize_teacher(teacher)})
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "POST"])
 def grades_view(request):
+    if request.method not in ('GET',):
+        denied = _principal_only_action(request)
+        if denied is not None:
+            return denied
     if request.method == "GET":
         grades = Grade.objects.annotate(
             class_count=Count("classes", distinct=True)
@@ -179,8 +212,13 @@ def grades_view(request):
     )
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def grade_detail_view(request, pk):
+    if request.method not in ('GET',):
+        denied = _principal_only_action(request)
+        if denied is not None:
+            return denied
     try:
         grade = Grade.objects.get(pk=pk)
     except Grade.DoesNotExist:
@@ -205,8 +243,13 @@ def grade_detail_view(request, pk):
     return JsonResponse({"grade": item})
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "POST"])
 def classes_view(request):
+    if request.method not in ('GET',):
+        denied = _principal_only_action(request)
+        if denied is not None:
+            return denied
     if request.method == "GET":
         return JsonResponse(
             {"classes": [administration.serialize_class(c) for c in administration.list_classes()]}
@@ -221,8 +264,13 @@ def classes_view(request):
     )
 
 
+@authentication.require_authentication
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def class_detail_view(request, pk):
+    if request.method not in ('GET',):
+        denied = _principal_only_action(request)
+        if denied is not None:
+            return denied
     try:
         class_obj = administration.list_classes().get(pk=pk)
     except Class.DoesNotExist:
@@ -240,6 +288,7 @@ def class_detail_view(request, pk):
     return JsonResponse({"class": administration.serialize_class(class_obj)})
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def year_plans_view(request):
     if request.method == "GET":
@@ -261,6 +310,7 @@ def year_plans_view(request):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def year_plan_detail_view(request, pk):
     try:
@@ -280,6 +330,7 @@ def year_plan_detail_view(request, pk):
     return JsonResponse({"year_plan": administration.serialize_year_plan(plan)})
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def year_plan_teacher_classes_view(request, pk):
     try:
@@ -305,6 +356,7 @@ def year_plan_teacher_classes_view(request, pk):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def teacher_classes_view(request):
     if request.method == "GET":
@@ -333,6 +385,7 @@ def teacher_classes_view(request):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def teacher_class_detail_view(request, pk):
     try:
@@ -356,6 +409,7 @@ def teacher_class_detail_view(request, pk):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def year_plan_grade_capacities_view(request, pk):
     try:
@@ -381,6 +435,7 @@ def year_plan_grade_capacities_view(request, pk):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "POST"])
 def grade_capacities_view(request):
     if request.method == "GET":
@@ -409,6 +464,7 @@ def grade_capacities_view(request):
     )
 
 
+@authentication.require_principal
 @require_http_methods(["GET", "PUT", "PATCH", "DELETE"])
 def grade_capacity_detail_view(request, pk):
     try:
@@ -438,11 +494,13 @@ def _serialize_students(students):
     return [administration.serialize_student(student) for student in students]
 
 
+@authentication.require_authentication
 @require_http_methods(["GET"])
 def transfer_overview_view(request):
     return JsonResponse({"grades": transfer.grade_progression()})
 
 
+@authentication.require_authentication
 @require_http_methods(["POST"])
 def transfer_promoted_view(request):
     try:
@@ -468,6 +526,7 @@ def transfer_promoted_view(request):
     )
 
 
+@authentication.require_authentication
 @require_http_methods(["POST"])
 def transfer_leaving_view(request):
     try:

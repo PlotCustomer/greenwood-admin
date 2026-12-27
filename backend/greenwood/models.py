@@ -153,3 +153,28 @@ class GradeCapacity(models.Model):
 
     def __str__(self):
         return f"{self.grade.name}: {self.capacity}"
+
+
+class AuditEvent(models.Model):
+    """Audit trail entry for authentication and scoped authority decisions."""
+
+    user = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        related_name="greenwood_audit_events",
+        null=True,
+        blank=True,
+    )
+    username = models.CharField(max_length=150, blank=True)
+    action = models.CharField(max_length=64)
+    scope = models.CharField(max_length=64, default="authentication")
+    success = models.BooleanField(default=True)
+    detail = models.TextField(blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.action} {self.username}"
