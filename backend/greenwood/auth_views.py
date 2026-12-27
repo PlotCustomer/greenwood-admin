@@ -1,17 +1,14 @@
 """Views exposing the Authentication application service.
 
-The service is realized by Django Auth: session authentication, Django's
-``AuthenticationForm`` for browser sign-in, JSON session endpoints for the
-WebUI, and role-based scoped authority (Principal vs Clerk).
+The service is realized by Django Auth: session authentication, JSON session
+endpoints for the WebUI, and role-based scoped authority (Principal vs Clerk).
 """
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
-from django.contrib.auth.views import LoginView
 from django.forms.utils import ErrorList
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.urls import reverse
-from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -28,22 +25,6 @@ def _error_response(exc, status=400):
         {"error": exc.message, "errors": exc.errors},
         status=status,
     )
-
-
-class GreenwoodLoginView(LoginView):
-    template_name = "registration/login.html"
-    redirect_authenticated_user = True
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["principal_username"] = authentication.default_principal_username()
-        context["principal_password"] = authentication.default_principal_password()
-        context["clerk_username"] = authentication.default_clerk_username()
-        context["clerk_password"] = authentication.default_clerk_password()
-        return context
-
-
-greenwood_login = never_cache(GreenwoodLoginView.as_view())
 
 
 @never_cache
@@ -89,7 +70,7 @@ def auth_me_view(request):
             {
                 "authenticated": False,
                 "user": None,
-                "login_url": reverse("login"),
+                "login_url": reverse("index"),
             }
         )
     return JsonResponse(

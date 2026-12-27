@@ -19,15 +19,14 @@ class AuthenticationServiceTests(TestCase):
         client = client or self.client
         return client.post(path, data=json.dumps(payload), content_type="application/json")
 
-    def test_index_and_protected_api_redirect_or_401_anonymous(self):
+    def test_index_and_protected_api_return_webui_and_401_anonymous(self):
         home = self.client.get("/")
-        self.assertEqual(home.status_code, 302)
-        self.assertIn("/accounts/login/", home["Location"])
-        self.assertIn("next=/", home["Location"])
+        self.assertEqual(home.status_code, 200)
+        self.assertContains(home, "Greenwood Admin")
 
         api_resp = self.client.get("/api/students/")
         self.assertEqual(api_resp.status_code, 401)
-        self.assertEqual(api_resp.json()["login_url"], "/accounts/login/")
+        self.assertEqual(api_resp.json()["login_url"], "/")
 
         reg_resp = self.post_json(
             "/api/registration/",
@@ -40,16 +39,19 @@ class AuthenticationServiceTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["status"], "ok")
 
-    def test_login_page_renders_csrf_form(self):
-        resp = self.client.get("/accounts/login/")
-        self.assertEqual(resp.status_code, 200)
-        self.assertIn('name="csrfmiddlewaretoken"', resp.content.decode())
+    def test_index_sets_csrf_cookie_and_legacy_login_redirects_to_webui(self):
+        home = self.client.get("/")
+        self.assertEqual(home.status_code, 200)
         self.assertIn("csrftoken", self.client.cookies)
+
+        legacy_login = self.client.get("/accounts/login/")
+        self.assertEqual(legacy_login.status_code, 302)
+        self.assertEqual(legacy_login["Location"], "/")
 
     def test_login_json_service_sets_session_and_me_endpoint(self):
         client = self.client_class(enforce_csrf_checks=True)
-        # Obtain CSRF cookie via the login page (standard browser flow).
-        page = client.get("/accounts/login/")
+        # Obtain CSRF cookie via the WebUI index (standard browser flow).
+        page = client.get("/")
         self.assertEqual(page.status_code, 200)
         token = client.cookies["csrftoken"].value
 
@@ -135,16 +137,6 @@ class AuthenticationServiceTests(TestCase):
             {"username": "clerk", "password": "new-clerk-pass-9"},
         )
         self.assertEqual(relogin.status_code, 200)
-
-    def test_django_admin_login_via_standard_form(self):
-        resp = self.client.post(
-            "/accounts/login/",
-            {"username": "principal", "password": "principal123", "next": "/"},
-        )
-        self.assertEqual(resp.status_code, 302)
-        self.assertEqual(resp["Location"], "/")
-        home = self.client.get("/")
-        self.assertEqual(home.status_code, 200)
 
 
 class ScopedAuthorityTests(TestCase):

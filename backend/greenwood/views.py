@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -57,7 +56,6 @@ def _principal_only_action(request):
     )
 
 
-@login_required(login_url="/accounts/login/")
 @ensure_csrf_cookie
 def index(request):
     manifest_paths = [

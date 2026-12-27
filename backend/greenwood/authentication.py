@@ -173,7 +173,7 @@ def logout_user(request):
 
 def _unauthorized(message="Authentication is required to access Greenwood Admin."):
     return JsonResponse(
-        {"error": message, "errors": {}, "login_url": "/accounts/login/"},
+        {"error": message, "errors": {}, "login_url": "/"},
         status=401,
     )
 
