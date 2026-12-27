@@ -19,6 +19,62 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+.session-check {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-shell {
+  min-height: 100vh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.login-hero {
+  background: linear-gradient(135deg, #174a3a 0%, #1f5f4a 55%, #2d7a5f 100%);
+  color: white;
+  padding: 40px 16px 56px;
+  box-shadow: 0 8px 24px rgba(23, 74, 58, 0.18);
+}
+
+.login-content {
+  margin-top: -32px;
+  padding-bottom: 48px;
+}
+
+.demo-accounts-panel {
+  border-top: 1px solid var(--gray-a5);
+  padding-top: 16px;
+}
+
+.demo-account-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--gray-12);
+  background: var(--gray-a2);
+  border: 1px solid var(--gray-a5);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.demo-account-card:hover {
+  border-color: var(--grass-a7);
+  background: var(--grass-a2);
+}
+
+.demo-account-card:focus-visible {
+  outline: 2px solid var(--focus-8);
+  outline-offset: 1px;
+}
+
 .app-header {
   background: linear-gradient(135deg, #174a3a 0%, #1f5f4a 55%, #2d7a5f 100%);
   color: white;

@@ -17,7 +17,7 @@ import {
   ExclamationTriangleIcon,
   EyeNoneIcon,
   EyeOpenIcon,
-  LockIcon,
+  LockClosedIcon,
   PersonIcon,
 } from "@radix-ui/react-icons";
 import { api, AuthUser, errorMessage, fieldErrors } from "../api";
@@ -115,7 +115,7 @@ export function LoginScreen({ onSignedIn, initialNotice = "" }: LoginScreenProps
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
                   >
-                    <TextField.Slot><LockIcon /></TextField.Slot>
+                    <TextField.Slot><LockClosedIcon /></TextField.Slot>
                     <TextField.Slot>
                       <IconButton
                         type="button"
