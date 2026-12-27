@@ -1,10 +1,15 @@
 from django.urls import path
 
-from . import views
+from . import auth_views, views
 
 urlpatterns = [
     path("", views.index, name="index"),
     path("api/health/", views.health, name="health"),
+    path("api/auth/login/", auth_views.auth_login_view, name="api-auth-login"),
+    path("api/auth/logout/", auth_views.auth_logout_view, name="api-auth-logout"),
+    path("api/auth/me/", auth_views.auth_me_view, name="api-auth-me"),
+    path("api/auth/password/", auth_views.auth_password_view, name="api-auth-password"),
+    path("api/audit-events/", auth_views.audit_events_view, name="audit-events"),
     path("api/registration/", views.registration_view, name="registration"),
     path("api/students/", views.students_view, name="students"),
     path("api/students/<int:pk>/", views.student_detail_view, name="student-detail"),

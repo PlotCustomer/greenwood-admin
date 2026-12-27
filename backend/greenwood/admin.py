@@ -1,6 +1,15 @@
 from django.contrib import admin
 
-from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass, YearPlan
+from .models import (
+    AuditEvent,
+    Class,
+    Grade,
+    GradeCapacity,
+    Student,
+    Teacher,
+    TeacherClass,
+    YearPlan,
+)
 
 
 @admin.register(Grade)
@@ -42,3 +51,26 @@ class TeacherClassAdmin(admin.ModelAdmin):
 @admin.register(GradeCapacity)
 class GradeCapacityAdmin(admin.ModelAdmin):
     list_display = ("year_plan", "grade", "capacity")
+
+
+@admin.register(AuditEvent)
+class AuditEventAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "action", "username", "scope", "success", "ip_address")
+    list_filter = ("action", "scope", "success")
+    search_fields = ("username", "detail")
+    readonly_fields = (
+        "user",
+        "username",
+        "action",
+        "scope",
+        "success",
+        "detail",
+        "ip_address",
+        "created_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

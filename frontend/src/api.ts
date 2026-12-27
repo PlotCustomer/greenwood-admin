@@ -68,14 +68,44 @@ export interface YearPlan {
   grade_capacity_count: number;
 }
 
+export interface AuthUser {
+  id: number;
+  username: string;
+  full_name: string;
+  is_staff: boolean;
+  is_superuser: boolean;
+  role: "Principal" | "Clerk";
+  roles: string[];
+  is_principal: boolean;
+}
+
+export interface AuditEvent {
+  id: number;
+  username: string;
+  action: string;
+  scope: string;
+  success: boolean;
+  detail: string;
+  ip_address: string | null;
+  created_at: string;
+}
+
 export class ApiError extends Error {
   errors: Record<string, string>;
+  status: number;
 
-  constructor(message: string, errors: Record<string, string> = {}) {
+  constructor(message: string, errors: Record<string, string> = {}, status = 0) {
     super(message);
     this.name = "ApiError";
     this.errors = errors;
+    this.status = status;
   }
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 function getCookie(name: string): string {
@@ -123,9 +153,13 @@ export async function api<T>(
 
   if (!response.ok) {
     const data = (payload || {}) as { error?: string; errors?: Record<string, string> };
+    if (response.status === 401 && !path.startsWith("/api/auth/")) {
+      unauthorizedHandler?.();
+    }
     throw new ApiError(
       data.error || "The request could not be completed.",
       data.errors || {},
+      response.status,
     );
   }
 

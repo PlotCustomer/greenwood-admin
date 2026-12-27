@@ -1,6 +1,7 @@
 import json
 from datetime import date
 
+from django.contrib.auth.models import User
 from django.middleware.csrf import _get_new_csrf_string, _mask_cipher_secret
 from django.test import TestCase
 from django.urls import reverse
@@ -10,6 +11,7 @@ from .models import Class, Grade, GradeCapacity, Student, Teacher, TeacherClass,
 
 class GreenwoodAdminAPITests(TestCase):
     def setUp(self):
+        self.client.force_login(User.objects.get(username="principal"))
         self.grade = Grade.objects.create(name="Grade 1", max_capacity=2)
         self.school_class = Class.objects.create(
             name="Room 1A",
@@ -202,6 +204,7 @@ class GreenwoodAdminAPITests(TestCase):
         client = self.client_class(enforce_csrf_checks=True)
         token = _mask_cipher_secret(_get_new_csrf_string())
         client.cookies["csrftoken"] = token
+        client.force_login(User.objects.get(username="principal"))
 
         response = client.post(
             "/api/grades/",
@@ -219,6 +222,7 @@ class GreenwoodAdminAPITests(TestCase):
 
 class YearPlansAPITests(TestCase):
     def setUp(self):
+        self.client.force_login(User.objects.get(username="principal"))
         self.grade = Grade.objects.create(name="Grade 4", max_capacity=30)
         self.other_grade = Grade.objects.create(name="Grade 5", max_capacity=28)
         self.teacher = Teacher.objects.create(
@@ -411,6 +415,7 @@ class YearPlansAPITests(TestCase):
 
 class TransferAPITests(TestCase):
     def setUp(self):
+        self.client.force_login(User.objects.get(username="principal"))
         self.grade1 = Grade.objects.create(name="Grade 1", max_capacity=30)
         self.grade2 = Grade.objects.create(name="Grade 2", max_capacity=30)
         self.grade3 = Grade.objects.create(name="Grade 3", max_capacity=30)
