@@ -18,6 +18,7 @@ import { ManageClasses } from "./components/ManageClasses";
 import { ManageTeachers } from "./components/ManageTeachers";
 import { ManageGrades } from "./components/ManageGrades";
 import { ManageYearPlans } from "./components/ManageYearPlans";
+import { TransferStudents } from "./components/TransferStudents";
 
 export default function App() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -114,6 +115,7 @@ export default function App() {
                   <Tabs.Trigger value="teachers">Manage teachers</Tabs.Trigger>
                   <Tabs.Trigger value="grades">Manage grades</Tabs.Trigger>
                   <Tabs.Trigger value="year-plans">Manage year plans</Tabs.Trigger>
+                  <Tabs.Trigger value="transfer">Transfer</Tabs.Trigger>
                 </Tabs.List>
               </div>
 
@@ -158,6 +160,14 @@ export default function App() {
                   classes={classes}
                   grades={grades}
                   teachers={teachers}
+                  onChanged={refresh}
+                />
+              </Tabs.Content>
+              <Tabs.Content value="transfer">
+                <TransferStudents
+                  students={students}
+                  classes={classes}
+                  grades={grades}
                   onChanged={refresh}
                 />
               </Tabs.Content>
